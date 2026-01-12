@@ -1,0 +1,63 @@
+spring:
+  application:
+    name: weshopify-platform-gateway
+
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: false
+
+      routes:
+        #Categories Service route
+        - id: WESHOPIFY-PLATFORM-CATEGORIES-SERVICE
+          uri: lb://WESHOPIFY-PLATFORM-CATEGORIES-SERVICE
+          predicates:
+            - Path=/gateway-categories-service/**
+          filters:
+            - RewritePath=/gateway-categories-service/(?<segment>.*),/${segment}
+
+        #Brands Service route
+        - id: WESHOPIFY-BRANDS-SERVICE
+          uri: lb://WESHOPIFY-BRANDS-SERVICE
+          predicates:
+            - Path=/gateway-brands-service/**
+          filters:
+            - RewritePath=/gateway-brands-service/(?<segment>.*),/${segment}
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://${SERVICE_REGISTRY_HOST:localhost}:${SERVICE_REGISTRY_PORT:8761}/eureka/
+  instance:
+    hostname: ${SERVICE_REGISTRY_HOST:localhost}
+    prefer-ip-address: true
+
+management:
+  endpoint:
+    gateway:
+      enabled: true
+
+  endpoints:
+    web:
+      exposure:
+        include:
+          - "*"
+
+  health:
+    redis:
+      enabled: true
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:}, %X{traceId:-}, %X{spanId:-}]"
+
+server:
+  port: 5055
+  

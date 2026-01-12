@@ -1,0 +1,105 @@
+spring:
+  application:
+    name: ${APP_NAME:weshopify-brands-service}
+
+  data:
+    redis:
+      host: ${REDIS_SERVER_HOST}
+      port: ${REDIS_SERVER_PORT}
+      password: ${REDIS_SERVER_PASSWORD}
+
+  profiles:
+    active:
+      - ${DB_PROFILE_ACTIVE:dev}
+
+
+server:
+  port: ${APP_PORT:5017}
+
+eureka:
+  client:
+    register-with-eureka: true
+    service-url:
+      defaultZone: http://localhost:8761
+
+resilience4j:
+  circuitbreaker:
+    metrics:
+      enabled: true
+    configs:
+      default:
+        register-health-indicator: true
+    instances:
+      create_brands_circuit:
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30000
+        permitted-number-of-calls-in-half-open-state: 2
+
+  retry:
+    instances:
+      create_brands_retry:
+        max-attempts: 3
+        wait-duration: 2s
+
+  ratelimiter:
+    instances:
+      create_brands_ratelimiter:
+        register-health-indicator: true
+        timeout-duration: 1s
+        limit-for-period: 10
+        limit-refresh-period: 5s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - "*"
+    jmx:
+      exposure:
+        include:
+          - '*'
+  
+  endpoint:
+    health:
+      enabled: true
+      show-details: always
+
+
+
+---
+#DEV Environment
+
+spring:
+  config:
+    activate:
+      on-profile:
+        - dev
+  data:
+    mongodb:
+      database: yodb
+      uri:
+      auto-index-creation: true
+---
+#QA Environment 
+spring:
+  config:
+    activate:
+      on-profile:
+        - qa
+
+  h2:
+    console:
+      enabled: ${H2_CONSOLE_ENABLED:true}
+      path: ${H2_CONSOLE_PATH:/h2console}
+
+  datasource:
+    driver-class-name: ${DB_DRIVER:org.h2.Driver}
+    url: ${DB_PROTOCOL:jdbc}:${DB_TYPE:h2}:${DB_HOST:mem}:${DB_SCHEMA:brands-service}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}    
+      
+      
+      
+      
